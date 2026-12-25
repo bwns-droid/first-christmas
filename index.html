@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Merry Christmas First</title>
-<meta name="claude:search" content="An animated Christmas card for First. A Christmas tree made of ASCII characters grows, gets string lights, baubles and a gold star, and turns slowly in falling snow while a music-box carol plays. Tap the red ASCII circle to start it; drag to spin the tree. ASCII art tree, greeting card.">
+<meta name="claude:search" content="An animated Christmas card for First. A Christmas tree made of ASCII characters grows, gets string lights, baubles and a gold star, shows a New Year wish in Thai, and turns slowly in falling snow while a music-box carol plays. Tap the red ASCII circle to start it; drag to spin the tree. ASCII art tree, greeting card.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=IBM+Plex+Sans+Thai:wght@500&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#04060d;--ink:#e9edf5;--dim:#5d6880}
 *{box-sizing:border-box;min-width:0}
@@ -20,13 +20,14 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 </head>
 <body>
-<h1>Merry Christmas, First</h1>
-<canvas id="sky" role="img" aria-label="ต้นคริสต์มาสที่วาดจากตัวอักษร หมุนช้าๆ ท่ามกลางหิมะ พร้อมข้อความ Merry Christmas First"></canvas>
+<h1>Merry Christmas ขอให้มีความสุขมากๆ สุขภาพแข็งแรง และสมหวังในทุกเรื่องตลอดปีใหม่นี้นะ First</h1>
+<canvas id="sky" role="img" aria-label="ต้นคริสต์มาสที่วาดจากตัวอักษร หมุนช้าๆ ท่ามกลางหิมะ พร้อมข้อความ Merry Christmas คำอวยพร และชื่อ First"></canvas>
 <button id="go" aria-label="แตะเพื่อเริ่มเล่น"></button>
 <audio id="carol" src="carol.mp3" loop preload="auto"></audio>
 <script>
 {
 const NAME = 'FIRST';
+const WISH = ['ขอให้มีความสุขมากๆ สุขภาพแข็งแรง', 'และสมหวังในทุกเรื่องตลอดปีใหม่นี้นะ'];
 const $ = id => document.getElementById(id);
 const cv = $('sky'), g = cv.getContext('2d', {alpha: false});
 const TAU = Math.PI * 2, {sin, cos, min, max, floor, hypot, PI} = Math;
@@ -39,7 +40,7 @@ const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let r = Math.imul(seed ^ seed 
 const pick = s => s[floor(rnd() * s.length)];
 
 // When each thing happens, in seconds
-const T = {trunk: .3, grow: 1.1, grown: 5.6, wire: 6, wired: 9.4, hang: 9.2, hung: 11.8, star: 12.4, name: 14, end: 17};
+const T = {trunk: .3, grow: 1.1, grown: 5.6, wire: 6, wired: 9.4, hang: 9.2, hung: 11.8, star: 12.4, hello: 13.2, wish: 14.3, name: 17.4};
 
 /* ---------- The tree, as points in 3D. One unit = one character wide ---------- */
 const R = 29, H = 69, TIERS = 7, TILT = .2;
@@ -97,7 +98,7 @@ const FLAKES = Array.from({length: 230}, (_, i) => ({x: rnd(), y: rnd(), v: 1.6 
 const FONT = {F: '11111 10000 10000 11110 10000 10000 10000', I: '11111 00100 00100 00100 00100 00100 11111', R: '11110 10001 10001 11110 10100 10010 10001', S: '01111 10000 10000 01110 00001 00001 11110', T: '11111 00100 00100 00100 00100 00100 00100'};
 
 /* ---------- Screen: a grid of character cells ---------- */
-const ROWS = 81, COLS = 67, ASPECT = 1.5, BASE = 56.5, ORB = 13;
+const ROWS = 88, COLS = 67, ASPECT = 1.5, BASE = 56.5, ORB = 13;
 let W, Hh, dpr, cw, chh, cols, rows, cx, atlas, back, zb, ib, lb, fb, halo;
 function setup() {
   dpr = min(devicePixelRatio || 1, 2.5);
@@ -194,10 +195,14 @@ function draw(t, turn = 0, air = t) {
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
 
   // The greeting, standing on the snow
-  if (t > T.name - .7) {
-    const w = NAME.length * 12 - 2, x0 = floor(cx - w / 2), y0 = top0 + 72;
+  if (t > T.hello) {
+    const w = NAME.length * 12 - 2, x0 = floor(cx - w / 2), y0 = top0 + 79;
     g.font = `700 ${chh * 1.75}px "JetBrains Mono",monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    [...'MERRY CHRISTMAS'].forEach((ch, i) => { const k = ease((t - T.name + .7 - i * .05) / .5); g.globalAlpha = k; g.fillStyle = k < .9 ? '#fff' : '#dfe6f2'; g.fillText(ch, (cx + (i - 7) * 3.9) * cw, (y0 - 2.7) * chh); });
+    [...'MERRY CHRISTMAS'].forEach((ch, i) => { const k = ease((t - T.hello - i * .05) / .5); g.globalAlpha = k; g.fillStyle = k < .9 ? '#fff' : '#dfe6f2'; g.fillText(ch, (cx + (i - 7) * 3.9) * cw, (top0 + 69) * chh); });
+    // The wish types itself, one whole Thai letter (with its vowels and tone marks) at a time
+    g.globalAlpha = 1; g.font = `500 ${chh * 2}px "IBM Plex Sans Thai",sans-serif`; g.textAlign = 'left'; g.fillStyle = '#ffe3a6';
+    let left = (t - T.wish) * 26;
+    WISH_LETTERS.forEach((line, i) => { if (left > 0) g.fillText(line.slice(0, floor(left)).join(''), cx * cw - g.measureText(WISH[i]).width / 2, (top0 + 72.7 + i * 3.1) * chh); left -= line.length; });
     g.globalAlpha = 1;
     [...NAME].forEach((ch, n) => FONT[ch].split(' ').forEach((line, r) => [...line].forEach((on, c) => {
       if (on === '0') return;
@@ -232,6 +237,7 @@ function orb(s, k) {
   }
   g.globalAlpha = 1;
 }
+const WISH_LETTERS = WISH.map(w => window.Intl && Intl.Segmenter ? [...new Intl.Segmenter('th').segment(w)].map(x => x.segment) : w.match(/[^\u0e31\u0e34-\u0e3a\u0e47-\u0e4e][\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]*/g));
 const RED = ri('orb'), SNOW = ri('snow'), GOLD = ri('gold'), BULB = ri('bulb'), AT = gi('@'), LOWO = gi('o'), HASH = gi('#'), STARC = gi('*');
 
 /* ---------- Playing ---------- */
@@ -252,6 +258,7 @@ $('go').onclick = () => { $('go').hidden = true; on = true; turn = vel = 0; play
 document.addEventListener('visibilitychange', () => { if (on) document.hidden ? carol.pause() : play(); });
 addEventListener('resize', setup);
 setup();
+document.fonts.load('500 16px "IBM Plex Sans Thai"', WISH[0]).catch(() => {});
 document.fonts.load('700 16px "JetBrains Mono"').then(setup).catch(() => {});
 requestAnimationFrame(tick);
 // Used only to render the video version, frame by frame
