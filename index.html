@@ -20,14 +20,23 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 </head>
 <body>
-<h1>Merry Christmas ขอให้มีความสุข สุขภาพดี สมหวังนะ First</h1>
+<h1>Merry Christmas First ขอให้วันไหนที่ฝนตกเป็นวันที่พกร่มไปด้วย ของที่อยากได้ลดราคา รอบล้อมไปด้วยคนที่รัก สมหวังกับทุกๆเรื่อง ยิ้มเยอะๆนะคั้บ</h1>
 <canvas id="sky" role="img" aria-label="ต้นคริสต์มาสที่วาดจากตัวอักษร หมุนช้าๆ ท่ามกลางหิมะ พร้อมข้อความ Merry Christmas คำอวยพร และชื่อ First"></canvas>
 <button id="go" aria-label="แตะเพื่อเริ่มเล่น"></button>
 <audio id="carol" src="carol.mp3" loop preload="auto"></audio>
 <script>
 {
 const NAME = 'FIRST';
-const WISH = ['ขอให้', 'มีความสุข', 'สุขภาพดี', 'สมหวังนะ'];
+// The wish, a screen at a time: [seconds on screen, line, line]
+const WISH = [
+  [1.4, 'ขอให้'],
+  [2.2, 'วันไหนที่', 'ฝนตก'],
+  [2.4, 'เป็นวันที่', 'พกร่มไปด้วย'],
+  [2.6, 'ของที่อยากได้', 'ลดราคา'],
+  [2.6, 'รอบล้อมไปด้วย', 'คนที่รัก'],
+  [2.4, 'สมหวังกับ', 'ทุกๆเรื่อง'],
+  [2.4, 'ยิ้มเยอะๆ', 'นะคั้บ'],
+];
 const $ = id => document.getElementById(id);
 const cv = $('sky'), g = cv.getContext('2d', {alpha: false});
 const TAU = Math.PI * 2, {sin, cos, min, max, floor, hypot, PI} = Math;
@@ -40,7 +49,7 @@ const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let r = Math.imul(seed ^ seed 
 const pick = s => s[floor(rnd() * s.length)];
 
 // When each thing happens, in seconds. From T.wish on, the wish, the name and the fireworks repeat every CYCLE
-const T = {trunk: .3, grow: 1.1, grown: 5.6, wire: 6, wired: 9.4, hang: 9.2, hung: 11.8, star: 12.4, hello: 13.2, wish: 14.3};
+const T = {trunk: .3, grow: 1.1, grown: 5.6, wire: 6, wired: 9.4, hang: 9.2, hung: 11.8, star: 12, hello: 12.6, wish: 14.8};
 
 /* ---------- The tree, as points in 3D. One unit = one character wide ---------- */
 const R = 29, H = 69, TIERS = 7, TILT = .2;
@@ -95,8 +104,8 @@ for (let i = 0; i < 30; i++) {
 const FLAKES = Array.from({length: 230}, (_, i) => ({x: rnd(), y: rnd(), v: 1.6 + (i % 3) * 1.5 + rnd(), s: rnd() * TAU, l: i % 3}));
 
 /* ---------- Fireworks: [seconds into the show, left -1 to right 1, row, colour, size] ---------- */
-const EACH = 1.5, NAME_AT = EACH * 4 + .1, FIRE_AT = NAME_AT + 1.5; // seconds after T.wish
-const RISE = .9, CYCLE = 24, SHOW = [
+const NAME_AT = WISH.reduce((n, w) => n + w[0], .1), FIRE_AT = NAME_AT + 1.5; // seconds after T.wish
+const RISE = .9, CYCLE = 36, SHOW = [
   [0, -.8, 15, 'Gold', 17], [.8, .8, 11, 'Red', 18], [1.9, -.45, 7, 'Blue', 16], [2.8, .9, 25, 'Pink', 16], [3.6, -.92, 27, 'Green', 16], [4.7, .5, 7, 'Gold', 19],
   [5.7, -.72, 11, 'Pink', 18], [6.6, .75, 18, 'Blue', 17], [7.8, -.88, 21, 'Red', 18], [8.25, .86, 13, 'Gold', 20], [8.7, -.4, 6, 'Gold', 21], [9.15, .4, 8, 'Red', 18],
 ].map(([at, x, row, col, size], i) => ({at, x, row, size, v: i % 3, r: ri('fire' + col), bits: Array.from({length: 96}, (_, j) => {
@@ -150,7 +159,7 @@ function bang(sr, v) {
 const FONT = {F: '11111 10000 10000 11110 10000 10000 10000', I: '11111 00100 00100 00100 00100 00100 11111', R: '11110 10001 10001 11110 10100 10010 10001', S: '01111 10000 10000 01110 00001 00001 11110', T: '11111 00100 00100 00100 00100 00100 00100'};
 
 /* ---------- Screen: a grid of character cells ---------- */
-const ROWS = 88, COLS = 67, ASPECT = 1.5, BASE = 56.5, ORB = 13;
+const ROWS = 89, COLS = 67, ASPECT = 1.5, BASE = 56.5, ORB = 13;
 let W, Hh, dpr, cw, chh, cols, rows, cx, atlas, back, zb, ib, lb, fb, halo;
 function setup() {
   dpr = min(devicePixelRatio || 1, 2.5);
@@ -202,11 +211,16 @@ function art(text, weight, font, width, size) {
   return out;
 }
 let hello, wishes;
-const compose = () => { hello = art('MERRY CHRISTMAS', 700, '"JetBrains Mono",monospace', 62, 9); wishes = WISH.map(w => art(w, 500, '"IBM Plex Sans Thai Looped",sans-serif', 62, 13)); };
+const THAI = '"IBM Plex Sans Thai Looped",sans-serif';
+function compose() {
+  hello = art('MERRY CHRISTMAS', 700, '"JetBrains Mono",monospace', 62, 9);
+  const q = document.createElement('canvas').getContext('2d'); q.font = `500 100px ${THAI}`;
+  wishes = WISH.map(([, ...lines]) => { const size = lines.length < 2 ? 14 : min(10.4, ...lines.map(w => 59 / q.measureText(w).width * 100)); return lines.map(w => art(w, 500, THAI, 60, size)); });
+}
 // k: seconds since it appeared, left: seconds until it goes
 function write(cells, row, ramp, k, left, t) {
   for (const [x, y, ink, ch, h] of cells) {
-    const age = k - (x + 67) * .0075 - h * .08; if (age < 0 || left < h * .35) continue;
+    const age = k - (x + 67) * .0045 - h * .08; if (age < 0 || left < h * .35) continue;
     const fresh = age < .16;
     put(fresh ? HASH : ch, fresh ? SNOW : ramp, fresh ? 1 : .72 + .12 * ink + .13 * sin(t * 2.2 - x * .09), cx * 2 + x, (top0 + row) * 2 + y, small);
   }
@@ -219,9 +233,9 @@ const glow = (k, c, r, size, a) => { g.globalAlpha = clamp(a); g.drawImage(halo[
 function draw(t, turn = 0, air = t) {
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   g.drawImage(back, 0, 0);
-  const flake = (f, front) => {
+  const flake = f => {
     const y = (f.y * rows + air * f.v * 1.5) % rows, x = ((f.x * cols + sin(air * .5 + f.s) * 2.2) % cols + cols) % cols;
-    if (front && y > top0 + 66) return; // keep the greeting clear
+    if (y > top0 + 66 && Math.abs(x - cx) < 34) return; // flakes land before the greeting
     put(gi('.+*'[f.l]), SNOW, .42 + f.l * .22 + .12 * sin(air * 2 + f.s), floor(x), floor(y));
   };
   for (const f of FLAKES) if (f.l < 2 || f.s > 2) flake(f);
@@ -274,11 +288,15 @@ function draw(t, turn = 0, air = t) {
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
 
   // The greeting, standing on the snow
-  if (t > T.hello) write(hello, 72, SNOW, t - T.hello, 99, t);
   const m = (t - T.wish) % CYCLE, tn = m - NAME_AT;
-  if (t > T.wish && tn < 0) { const i = min(WISH.length - 1, floor(m / EACH)); write(wishes[i], 84, BULB, m - i * EACH, (i + 1) * EACH - m, t); }
+  if (t > T.hello && t < T.wish) write(hello, 78, SNOW, t - T.hello, T.wish - t, t);
+  if (t > T.wish && tn < 0) {
+    let i = 0, k = m; while (i < WISH.length - 1 && k >= WISH[i][0]) k -= WISH[i++][0];
+    wishes[i].forEach((cells, n, all) => write(cells, all.length < 2 ? 81 : 75.6 + n * 10.2, BULB, k - n * .35, WISH[i][0] - k, t));
+  }
   if (t > T.wish && tn >= 0) {
-    const w = NAME.length * 12 - 2, x0 = floor(cx - w / 2), y0 = top0 + 77, left = CYCLE - m;
+    const w = NAME.length * 12 - 2, x0 = floor(cx - w / 2), y0 = top0 + 78, left = CYCLE - m;
+    write(hello, 73, SNOW, tn, left, t);
     [...NAME].forEach((ch, n) => FONT[ch].split(' ').forEach((line, r) => [...line].forEach((on, c) => {
       if (on === '0') return;
       for (let d = 0; d < 2; d++) {
@@ -291,7 +309,7 @@ function draw(t, turn = 0, air = t) {
     for (let n = 0; n < NAME.length; n++) glow('warm', x0 + n * 12 + 4.5, y0 + 3, 13, .3 * ease((tn - .2 - n * .3) / .6) * clamp(left * 2));
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   }
-  for (const f of FLAKES) if (f.l === 2 && f.s <= 2) flake(f, true);
+  for (const f of FLAKES) if (f.l === 2 && f.s <= 2) flake(f);
 }
 // The start button: a shaded ball of characters with rings pulsing out of it. k goes 0 to 1 as it bursts after the tap
 function orb(s, k) {
@@ -346,7 +364,7 @@ document.addEventListener('visibilitychange', () => { if (!on) return; if (docum
 addEventListener('resize', setup);
 setup();
 compose();
-Promise.all([document.fonts.load('700 16px "JetBrains Mono"'), document.fonts.load('500 16px "IBM Plex Sans Thai Looped"', WISH[0])]).then(() => { setup(); compose(); }).catch(() => {});
+Promise.all([document.fonts.load('700 16px "JetBrains Mono"'), document.fonts.load('500 16px "IBM Plex Sans Thai Looped"', WISH[0][1])]).then(() => { setup(); compose(); }).catch(() => {});
 requestAnimationFrame(tick);
 // Used only to render the video version, frame by frame
 window.card = {bang, SHOW, FIRE: T.wish + FIRE_AT, shot(s) { capture = true; draw(s); }};
