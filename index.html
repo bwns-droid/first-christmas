@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Merry Christmas First</title>
+<meta name="claude:search" content="An animated Christmas card for First. A Christmas tree made of ASCII characters grows, gets string lights, baubles and a gold star, and turns slowly in falling snow while a music-box carol plays. Tap the red ASCII circle to start it; drag to spin the tree. ASCII art tree, greeting card.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#04060d;--ink:#e9edf5;--dim:#5d6880}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 sans-serif;overflow:hidden}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#sky{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#sky:active{cursor:grabbing}
+#go{position:fixed;inset:0;margin:auto;width:var(--go);height:var(--go);padding:0;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#go:focus-visible{outline:2px solid #fff;outline-offset:8px}
+#go[hidden]{display:none}
+</style>
+</head>
+<body>
+<h1>Merry Christmas, First</h1>
+<canvas id="sky" role="img" aria-label="ต้นคริสต์มาสที่วาดจากตัวอักษร หมุนช้าๆ ท่ามกลางหิมะ พร้อมข้อความ Merry Christmas First"></canvas>
+<button id="go" aria-label="แตะเพื่อเริ่มเล่น"></button>
+<audio id="carol" src="carol.mp3" loop preload="auto"></audio>
+<script>
+{
+const NAME = 'FIRST';
+const $ = id => document.getElementById(id);
+const cv = $('sky'), g = cv.getContext('2d', {alpha: false});
+const TAU = Math.PI * 2, {sin, cos, min, max, floor, hypot, PI} = Math;
+const clamp = (x, a = 0, b = 1) => min(b, max(a, x));
+const ease = x => 1 - (1 - clamp(x)) ** 3;
+
+// Seeded random, so every play (and the video) looks the same
+let seed = 2512;
+const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let r = Math.imul(seed ^ seed >>> 15, 1 | seed); r = r + Math.imul(r ^ r >>> 7, 61 | r) ^ r; return ((r ^ r >>> 14) >>> 0) / 4294967296; };
+const pick = s => s[floor(rnd() * s.length)];
+
+// When each thing happens, in seconds
+const T = {trunk: .3, grow: 1.1, grown: 5.6, wire: 6, wired: 9.4, hang: 9.2, hung: 11.8, star: 12.4, name: 14, end: 17};
+
+/* ---------- The tree, as points in 3D. One unit = one character wide ---------- */
+const R = 29, H = 69, TIERS = 7, TILT = .2;
+const RAMPS = {
+  pine: [[5, 36, 24], [40, 138, 80], [172, 236, 176]], bark: [[40, 20, 12], [132, 78, 48], [206, 146, 100]],
+  red: [[104, 8, 20], [232, 32, 52], [255, 170, 165]], orb: [[130, 8, 22], [255, 48, 66], [255, 200, 192]], gold: [[84, 48, 8], [226, 164, 48], [255, 240, 176]],
+  silver: [[60, 70, 84], [168, 180, 196], [255, 255, 255]], wire: [[50, 34, 14], [150, 104, 48], [232, 190, 120]],
+  bulb: [[120, 84, 40], [255, 214, 140], [255, 252, 236]], snow: [[26, 34, 52], [120, 136, 164], [250, 252, 255]],
+};
+const BODY = {pine: .26, bark: .3, red: .52, orb: .24, gold: .42, silver: .38, wire: .2, bulb: .34}; // how solid each cell looks behind its character
+const RN = Object.keys(RAMPS), LV = 12, GL = [...new Set('WXV&%*+xvH|@0Oo~=-#.:' + NAME)];
+const gi = c => GL.indexOf(c), ri = n => RN.indexOf(n);
+const P = [];
+const add = (x, y, z, nx, ny, nz, ramp, ch, born, base, extra) => P.push({x, y, z, nx, ny, nz, r: ri(ramp), c: gi(ch), born, base, ...extra});
+const radius = (u, a) => {
+  const k = u * TIERS, f = k - floor(k), n = floor(k);
+  return (2.6 + (R - 2.6) * (1 - u) ** .95) * (1.04 - .17 * f) * (1 + .045 * sin(a * 7 + n * 2.1) + .03 * sin(a * 13 - n));
+};
+for (let i = 0; i < 21000;) {
+  const u = rnd(), a = rnd() * TAU;
+  if (rnd() > (1 - u) * .95 + .08) continue;
+  i++;
+  const core = i % 5 === 0, k = core ? Math.sqrt(rnd()) * .9 : 1 - rnd() ** 2 * .13, r = radius(u, a) * k, f = u * TIERS % 1;
+  const droop = -1.6 * k * (1 + sin(a * 9 + floor(u * TIERS))) * (1 - f) - (u < .03 ? rnd() * 2.5 : 0);
+  add(cos(a) * r, u * H + droop, sin(a) * r, cos(a), .42, sin(a), 'pine', pick('WXV&%*+xvWXV&'),
+    T.grow + clamp(u - (core ? (1 - k) * .13 : 0)) * (T.grown - T.grow) + rnd() * .2, (core ? -.3 : 0) - .3 * f - (1 - k) * 1.5 + rnd() * .22);
+}
+for (let i = 0; i < 1200; i++) {
+  const a = rnd() * TAU, y = -13.5 + rnd() * 19.5, r = 3.3 + (y < -10 ? .8 : 0);
+  add(cos(a) * r, y, sin(a) * r, cos(a), 0, sin(a), 'bark', floor(a * 5) % 3 ? 'H' : '|', T.trunk + (y + 13.5) / 19.5 * .8, .1 + rnd() * .12);
+}
+// Lights wound round the tree
+{
+  let d = 0, next = 0;
+  for (let u = .035, a = 0; u < .96;) {
+    const r = radius(u, a) * 1.035, step = .42 / r;
+    const sag = -1.1 * sin(a * 3) ** 2, x = cos(a) * r, y = u * H + sag, z = sin(a) * r, born = T.wire + (u - .03) / .93 * (T.wired - T.wire);
+    add(x, y, z, cos(a), .3, sin(a), 'wire', pick('~=-+~='), born, .1, {bias: .8});
+    if (d >= next) { add(x, y - .4, z, 0, 0, 1, 'bulb', '@', born, 0, {bias: 2.2, ph: rnd() * TAU, sp: 1.4 + rnd() * 2.4}); next += 4.2 + rnd() * 1.6; }
+    d += .42; a += step; u += step / TAU * .93 / 7;
+  }
+}
+// Baubles
+for (let i = 0; i < 30; i++) {
+  const u = .05 + .85 * (i + .5) / 30, a = i * 2.39996 + .6, uu = 1 - (1 - u) ** .72, r = radius(uu, a) * 1.02, s = 2.5 - uu * .7;
+  const col = ['red', 'red', 'gold', 'red', 'silver'][i % 5], born = T.hang + rnd() * (T.hung - T.hang);
+  for (let j = 0; j < 90; j++) {
+    const v = 1 - 2 * (j + .5) / 90, q = Math.sqrt(1 - v * v), b = j * 2.39996;
+    add(cos(a) * r + q * cos(b) * s, uu * H + v * s - .6, sin(a) * r + q * sin(b) * s, q * cos(b), v, q * sin(b), col, v > .35 ? '@' : v > -.4 ? '0' : 'O', born, .22, {bias: 1.6, shine: 1});
+  }
+}
+const FLAKES = Array.from({length: 230}, (_, i) => ({x: rnd(), y: rnd(), v: 1.6 + (i % 3) * 1.5 + rnd(), s: rnd() * TAU, l: i % 3}));
+
+/* ---------- Letters for the name, 5 x 7 ---------- */
+const FONT = {F: '11111 10000 10000 11110 10000 10000 10000', I: '11111 00100 00100 00100 00100 00100 11111', R: '11110 10001 10001 11110 10100 10010 10001', S: '01111 10000 10000 01110 00001 00001 11110', T: '11111 00100 00100 00100 00100 00100 00100'};
+
+/* ---------- Screen: a grid of character cells ---------- */
+const ROWS = 81, COLS = 67, ASPECT = 1.5, BASE = 56.5, ORB = 13;
+let W, Hh, dpr, cw, chh, cols, rows, cx, atlas, back, zb, ib, lb, fb, halo;
+function setup() {
+  dpr = min(devicePixelRatio || 1, 2.5);
+  const w = innerWidth, h = innerHeight;
+  W = cv.width = Math.round(w * dpr); Hh = cv.height = Math.round(h * dpr);
+  chh = max(5, floor(min(Hh / ROWS, W / COLS * ASPECT)));
+  cw = Math.round(chh / ASPECT);
+  cols = Math.ceil(W / cw) + 1; rows = Math.ceil(Hh / chh) + 1;
+  cx = W / 2 / cw;
+  document.documentElement.style.setProperty('--go', ORB * 2.3 * cw / dpr + 'px');
+  top0 = max(0, floor((Hh / chh - ROWS) / 2));
+  zb = new Float32Array(cols * rows); ib = new Int32Array(cols * rows);
+  // Every glyph in every colour, drawn once
+  const tw = cw + 2, th = chh + 2;
+  atlas = document.createElement('canvas'); atlas.width = tw * GL.length; atlas.height = th * RN.length * LV;
+  const a = atlas.getContext('2d'); a.textAlign = 'center'; a.textBaseline = 'middle'; a.font = `700 ${chh * .98}px "JetBrains Mono",monospace`;
+  RN.forEach((n, r) => { for (let l = 0; l < LV; l++) { a.fillStyle = shade(n, l / (LV - 1)); GL.forEach((c, i) => { const y = (r * LV + l) * th; if (BODY[n]) { a.globalAlpha = BODY[n]; a.fillRect(i * tw + 1, y + 1, cw, chh); a.globalAlpha = 1; } a.fillText(c, i * tw + tw / 2, y + th / 2); }); } });
+  atlas.tw = tw; atlas.th = th;
+  halo = {}; for (const [k, c] of [['warm', '255,196,104'], ['white', '255,240,214'], ['gold', '255,190,60'], ['red', '255,40,60']]) {
+    const s = document.createElement('canvas'); s.width = s.height = 96; const q = s.getContext('2d'), gr = q.createRadialGradient(48, 48, 0, 48, 48, 48);
+    gr.addColorStop(0, `rgba(${c},.85)`); gr.addColorStop(.22, `rgba(${c},.34)`); gr.addColorStop(.55, `rgba(${c},.08)`); gr.addColorStop(1, `rgba(${c},0)`); q.fillStyle = gr; q.fillRect(0, 0, 96, 96); halo[k] = s;
+  }
+  // Still background: night sky and the snowfield
+  back = document.createElement('canvas'); back.width = W; back.height = Hh;
+  const b = back.getContext('2d'), sky = b.createLinearGradient(0, 0, 0, Hh);
+  sky.addColorStop(0, '#03050b'); sky.addColorStop(.55, '#070c18'); sky.addColorStop(1, '#04060d'); b.fillStyle = sky; b.fillRect(0, 0, W, Hh);
+  b.textAlign = 'center'; b.textBaseline = 'middle'; b.font = `400 ${chh}px "JetBrains Mono",monospace`;
+  seed = 77;
+  for (let r = top0 + 43; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const dx = (c - cx) / 40, dy = (r - top0 - 61) / 11, pool = Math.exp(-(dx * dx + dy * dy) * 1.6), depth = clamp((r - top0 - 42) / 18), k = rnd();
+    if (k > .5 + depth * .3) continue;
+    b.fillStyle = `rgba(${96 + 110 * pool | 0},${116 + 62 * pool | 0},${158 - 30 * pool | 0},${(.14 + .22 * depth + .34 * pool) * (.6 + rnd() * .6)})`;
+    b.fillText(k < .1 ? ':' : k < .3 ? '-' : '.', (c + .5) * cw, (r + .5) * chh);
+  }
+}
+let top0 = 0;
+const shade = (n, x) => { const [a, b, c] = RAMPS[n], k = x < .6 ? x / .6 : (x - .6) / .4, p = x < .6 ? a : b, q = x < .6 ? b : c; return `rgb(${p.map((v, i) => v + (q[i] - v) * k | 0)})`; };
+const put = (ch, ramp, lv, c, r) => { const {tw, th} = atlas; g.drawImage(atlas, ch * tw, (ramp * LV + clamp(floor(lv * LV), 0, LV - 1)) * th, tw, th, c * cw - 1, r * chh - 1, tw, th); };
+const glow = (k, c, r, size, a) => { g.globalAlpha = clamp(a); g.drawImage(halo[k], (c + .5 - size) * cw, (r + .5) * chh - size * cw, size * 2 * cw, size * 2 * cw); };
+
+// air is the snow's own clock: it falls before the tree starts
+function draw(t, turn = 0, air = t) {
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  g.drawImage(back, 0, 0);
+  const flake = f => {
+    const y = (f.y * rows + air * f.v * 1.5) % rows, x = ((f.x * cols + sin(air * .5 + f.s) * 2.2) % cols + cols) % cols;
+    put(gi('.+*'[f.l]) , SNOW, .42 + f.l * .22 + .12 * sin(air * 2 + f.s), floor(x), floor(y));
+  };
+  for (const f of FLAKES) if (f.l < 2 || f.s > 2) flake(f);
+
+  // Turn and project every point; the nearest one wins each cell
+  const a = t * .62 + turn, ca = cos(a), sa = sin(a), ct = cos(TILT), st = sin(TILT);
+  zb.fill(-1e9); ib.fill(-1);
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i]; if (t < p.born) continue;
+    const x = p.x * ca + p.z * sa, z = p.z * ca - p.x * sa;
+    const c = floor(cx + x), r = floor(top0 + BASE - (p.y * ct - z * st) / ASPECT);
+    if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
+    const k = r * cols + c, d = z * ct + p.y * st + (p.bias || 0);
+    if (d > zb[k]) { zb[k] = d; ib[k] = i; }
+  }
+  const lit = [];
+  for (let r = 0, k = 0; r < rows; r++) for (let c = 0; c < cols; c++, k++) {
+    const i = ib[k]; if (i < 0) continue;
+    const p = P[i], age = t - p.born, nx = p.nx * ca + p.nz * sa, nz = p.nz * ca - p.nx * sa;
+    let l, ch = p.c, ramp = p.r;
+    if (p.sp) {
+      l = .5 + .5 * sin(t * p.sp + p.ph); l = l * l; if (age < .5) l = 1;
+      lit.push([c, r, l]); ch = l > .45 ? AT : LOWO; l = .45 + .55 * l;
+    } else {
+      const dif = max(0, -.5 * nx + .5 * p.ny + .7 * nz);
+      l = .17 + p.base + dif * .58 + (p.shine ? dif ** 9 * .7 : 0);
+      const fresh = 1 - age / .55;
+      if (fresh > 0) { if (fresh > .3) { ch = HASH; ramp = SNOW; } l = max(l, .5 + fresh * .5); }
+      if (nz < -.1) l *= .55;
+    }
+    put(ch, ramp, l, c, r);
+  }
+  // Star
+  const sk = clamp((t - T.star) / .7);
+  if (sk > 0) {
+    const s = 8 * (1 + 2.2 * (sk - 1) ** 3 + 1.2 * (sk - 1) ** 2), sy = top0 + BASE - (H + 4.5) * ct / ASPECT;
+    for (let r = floor(sy - 6); r <= sy + 6; r++) for (let c = floor(cx - 9); c <= cx + 9; c++) {
+      const x = c + .5 - cx, y = (sy - r - .5) * ASPECT, q = hypot(x, y), an = ((Math.atan2(x, y) % (TAU / 5)) + TAU / 5) % (TAU / 5), b = min(an, TAU / 5 - an);
+      const edge = s * .42 * sin(PI / 5) / (sin(b) * (1 - .42 * cos(PI / 5)) + .42 * sin(PI / 5) * cos(b));
+      const e = q / edge; if (e > 1) continue;
+      put(e < .45 ? AT : e < .8 ? HASH : STARC, GOLD, .62 + .3 * (1 - e) + .16 * sin(t * 2.4 + x * .5 + y * .3), c, r);
+    }
+    g.globalCompositeOperation = 'lighter';
+    glow('gold', cx - .5, sy - .5, 20, .42 * sk + .06 * sin(t * 2.2)); glow('white', cx - .5, sy - .5, 30 * (1 - sk) + 8, .8 * (1 - sk) + .2);
+  }
+  g.globalCompositeOperation = 'lighter';
+  for (const [c, r, l] of lit) { glow('warm', c, r, 5.6, .16 + .44 * l); if (l > .4) glow('white', c, r, 2.4, l * .85); }
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+
+  // The greeting, standing on the snow
+  if (t > T.name - .7) {
+    const w = NAME.length * 12 - 2, x0 = floor(cx - w / 2), y0 = top0 + 72;
+    g.font = `700 ${chh * 1.75}px "JetBrains Mono",monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    [...'MERRY CHRISTMAS'].forEach((ch, i) => { const k = ease((t - T.name + .7 - i * .05) / .5); g.globalAlpha = k; g.fillStyle = k < .9 ? '#fff' : '#dfe6f2'; g.fillText(ch, (cx + (i - 7) * 3.9) * cw, (y0 - 2.7) * chh); });
+    g.globalAlpha = 1;
+    [...NAME].forEach((ch, n) => FONT[ch].split(' ').forEach((line, r) => [...line].forEach((on, c) => {
+      if (on === '0') return;
+      for (let d = 0; d < 2; d++) {
+        const col = n * 12 + c * 2 + d, age = t - T.name - .3 - col * .026 - r * .03; if (age < 0) continue;
+        const sweep = Math.exp(-((((t * 26 - col - r * 2) % 110 + 110) % 110 - 20) ** 2) / 60);
+        put(age < .3 ? HASH : gi(ch), age < .3 ? SNOW : BULB, age < .3 ? 1 : .6 + .13 * sin(t * 2 + col * .3) + .4 * sweep, x0 + col, y0 + r);
+      }
+    })));
+    g.globalCompositeOperation = 'lighter';
+    for (let n = 0; n < NAME.length; n++) glow('warm', x0 + n * 12 + 4.5, y0 + 3, 13, .3 * ease((t - T.name - .5 - n * .3) / .6));
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  }
+  for (const f of FLAKES) if (f.l === 2 && f.s <= 2) flake(f);
+}
+// The start button: a shaded ball of characters with rings pulsing out of it. k goes 0 to 1 as it bursts after the tap
+function orb(s, k) {
+  const cy = Hh / 2 / chh, wave = still ? .25 : s * .5 % 1, beat = still ? 0 : sin(s * 3), R2 = ORB + beat * .35;
+  g.globalCompositeOperation = 'lighter'; glow('red', cx - .5, cy - .5, 30 + beat * 2, .4 * (1 - k)); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  for (let r = floor(cy - 18); r <= cy + 18; r++) for (let c = floor(cx - 26); c <= cx + 26; c++) {
+    const x = c + .5 - cx, y = (r + .5 - cy) * chh / cw, q = hypot(x, y) / R2, h = Math.abs(sin(c * 12.9898 + r * 78.233) * 43758.5453) % 1;
+    if (q < 1) {
+      const nz = Math.sqrt(1 - q * q), nx = x / R2, ny = -y / R2, dif = max(0, -.5 * nx + .55 * ny + .67 * nz);
+      const l = .2 + dif * .5 + dif ** 14 * .4 + (h - .5) * .1 + (still ? 0 : .07 * sin(s * 2.4 - q * 7));
+      if (!k) { put(gi(l > .72 ? '@' : l > .5 ? '0' : l > .34 ? 'O' : 'o'), RED, l, c, r); continue; }
+      const fly = 1 + ease(k) * (1 + h * 2.2); g.globalAlpha = (1 - k) ** 1.5;
+      put(h > .5 ? STARC : AT, h > .75 ? SNOW : RED, 1 - k * .4, floor(cx + x * fly), floor(cy + y * fly * cw / chh));
+    } else if (!k) {
+      const d = Math.abs(q - 1.12 - wave * .75) * R2, a = (1 - wave) * .75;
+      if (d < .75 && h > .15) { g.globalAlpha = a; put(gi(d < .4 ? '*' : ':'), RED, .7, c, r); g.globalAlpha = 1; }
+    }
+  }
+  g.globalAlpha = 1;
+}
+const RED = ri('orb'), SNOW = ri('snow'), GOLD = ri('gold'), BULB = ri('bulb'), AT = gi('@'), LOWO = gi('o'), HASH = gi('#'), STARC = gi('*');
+
+/* ---------- Playing ---------- */
+let t = 0, air = 0, on = false, was = 0, turn = 0, vel = 0, held = null, still = matchMedia('(prefers-reduced-motion:reduce)').matches, capture = false;
+function tick(now) {
+  if (capture) return;
+  const dt = min(.05, (now - was) / 1000 || 0); was = now;
+  if (on) t += dt; if (on || !still) air += dt;
+  if (held === null) { turn += vel * dt; vel *= .5 ** (dt * 2.2); }
+  draw(t, turn, air); if (t < .8) orb(air, t / .8); requestAnimationFrame(tick);
+}
+cv.addEventListener('pointerdown', e => { held = e.clientX; vel = 0; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (held === null) return; const d = (e.clientX - held) * .011; held = e.clientX; turn += d; vel = vel * .6 + d * 24; });
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => held = null);
+// The tap starts the music and the tree together
+const carol = $('carol'), play = () => carol.play().catch(() => {});
+$('go').onclick = () => { $('go').hidden = true; on = true; turn = vel = 0; play(); };
+document.addEventListener('visibilitychange', () => { if (on) document.hidden ? carol.pause() : play(); });
+addEventListener('resize', setup);
+setup();
+document.fonts.load('700 16px "JetBrains Mono"').then(setup).catch(() => {});
+requestAnimationFrame(tick);
+// Used only to render the video version, frame by frame
+window.card = {shot(s) { capture = true; draw(s); }};
+}
+</script>
+</body>
+</html>
